@@ -1,0 +1,92 @@
+services:
+  account-db:
+    image: postgres:15-alpine
+    container_name: account-db
+    environment:
+      POSTGRES_DB: ${ACCOUNT_DB_NAME}
+      POSTGRES_USER: ${ACCOUNT_DB_USER}
+      POSTGRES_PASSWORD: ${ACCOUNT_DB_PASSWORD}
+    volumes:
+      - account-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ACCOUNT_DB_USER} -d ${ACCOUNT_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  auth-db:
+    image: postgres:15-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME}
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER} -d ${AUTH_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  dialog-db:
+    image: postgres:15-alpine
+    container_name: dialog-db
+    environment:
+      POSTGRES_DB: ${DIALOG_DB_NAME}
+      POSTGRES_USER: ${DIALOG_DB_USER}
+      POSTGRES_PASSWORD: ${DIALOG_DB_PASSWORD}
+    volumes:
+      - dialog-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DIALOG_DB_USER} -d ${DIALOG_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  ms-eureka:
+    image: ${DISCOVERY_IMAGE}
+    container_name: ms-eureka
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 8761
+    ports:
+      - "8761:8761"
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  ms-gateway:
+    image: vav396/api-gateway:latest
+    container_name: ms-gateway
+    depends_on:
+      - ms-eureka
+    environment:
+      ALLOWED_ORIGIN: http://${SERVER_IP}:3131
+      EUREKA_CLIENT_SERVICE_URL_DEFAULT_ZONE: http://ms-eureka:8761/eureka/
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 8765
+    ports:
+      - "8765:8765"
+    networks:
+      - backend-network
+      - frontend-network
+    restart: unless-stopped
+
+volumes:
+  account-db-data:
+  auth-db-data:
+  dialog-db-data:
+
+networks:
+  backend-network:
+  frontend-network:
